@@ -2442,7 +2442,7 @@ body {
   position: relative;
   align-self: start;
   width: 100%;
-  aspect-ratio: var(--party-media-width) / var(--party-media-height);
+  aspect-ratio: var(--party-media-aspect, 360 / 440);
   overflow: hidden;
   border-radius: 0.85rem;
   border: 1px solid color-mix(in srgb, var(--party-theme-primary, var(--rose-glow)) 20%, transparent);

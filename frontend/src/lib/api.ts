@@ -113,6 +113,7 @@ export function partyMediaFrameStyle(width: number, height: number): CSSProperti
   return {
     "--party-media-width": `${width}px`,
     "--party-media-height": `${height}px`,
+    "--party-media-aspect": `${width} / ${height}`,
   } as CSSProperties;
 }
 

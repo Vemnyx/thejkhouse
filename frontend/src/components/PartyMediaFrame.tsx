@@ -253,8 +253,8 @@ export function PartyMediaView({
         alt=""
         draggable={false}
         style={{
-          width: `${scaleX}%`,
-          height: `${scaleY}%`,
+          width: `${scaleX * 100}%`,
+          height: `${scaleY * 100}%`,
           left: `${-crop.x * scaleX}%`,
           top: `${-crop.y * scaleY}%`,
         }}
