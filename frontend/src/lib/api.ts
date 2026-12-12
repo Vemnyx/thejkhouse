@@ -68,6 +68,8 @@ export type PartyRecord = {
   mediaHeight: number;
   mediaPosX: number;
   mediaPosY: number;
+  mediaCropWidth: number;
+  mediaCropHeight: number;
   themePrimary: string;
   themeAccent: string;
   themeBackground: string;
@@ -329,6 +331,8 @@ export type CreatePartyPayload = {
   mediaHeight?: number;
   mediaPosX?: number;
   mediaPosY?: number;
+  mediaCropWidth?: number;
+  mediaCropHeight?: number;
   themePrimary?: string;
   themeAccent?: string;
   themeBackground?: string;

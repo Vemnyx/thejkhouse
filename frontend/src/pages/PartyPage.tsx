@@ -16,9 +16,9 @@ import {
   partyRouteIdentifier,
   partyMediaFrameSize,
   partyMediaFrameStyle,
-  partyMediaObjectPosition,
   partyThemeStyle,
 } from "../lib/api";
+import { PartyMediaView } from "../components/PartyMediaFrame";
 import { birthdayPeopleForPartyMonth, formatPartyDateTime, partyMonthLabel } from "../lib/partyTime";
 
 const partyVenueAddress = "1116 Rosepine Dr, Cary, NC 27519";
@@ -300,10 +300,13 @@ export default function PartyPage() {
                     className={mediaFrame ? "party-detail-media party-detail-media-framed" : "party-detail-media"}
                     aria-label="Party media"
                   >
-                    <img
+                    <PartyMediaView
                       src={party.mediaUrl}
-                      alt=""
-                      style={mediaFrame ? { objectPosition: partyMediaObjectPosition(party.mediaPosX, party.mediaPosY) } : undefined}
+                      posX={party.mediaPosX}
+                      posY={party.mediaPosY}
+                      cropWidth={party.mediaCropWidth}
+                      cropHeight={party.mediaCropHeight}
+                      framed={Boolean(mediaFrame)}
                     />
                   </div>
                 ) : null}

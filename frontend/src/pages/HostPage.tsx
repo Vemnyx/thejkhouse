@@ -3,11 +3,11 @@ import QRCode from "qrcode";
 import { Navigate, useNavigate } from "react-router-dom";
 import { ImageDateSelect } from "../components/BirthdaySelect";
 import PartyBirthdaySection from "../components/PartyBirthdaySection";
-import PartyMediaFrame from "../components/PartyMediaFrame";
+import { PartyMediaCropper, PartyMediaView, partyMediaCropFromSaved } from "../components/PartyMediaFrame";
 import PartySignupDraftEditor, { type PartySignupDraftItem } from "../components/PartySignupDraftEditor";
 import PartySignupModal from "../components/PartySignupModal";
 import { useAuth } from "../context/AuthContext";
-import { AppUser, BracketParticipant, DEFAULT_PARTY_MEDIA_HEIGHT, DEFAULT_PARTY_MEDIA_WIDTH, DEFAULT_PARTY_THEME_ACCENT, DEFAULT_PARTY_THEME_BACKGROUND, DEFAULT_PARTY_THEME_FONT, DEFAULT_PARTY_THEME_PRIMARY, EventDetail, EventRecord, EventTeamRecord, EventType, EventUserRecord, ImageRecord, MediaSearchItem, MediaSearchType, PARTY_THEME_FONTS, PartyAttendeeRecord, PartyRecord, completeEvent, createEvent, createEventContestant, createParty, createPartySignupItem, deleteEvent, deleteEventContestant, deleteImage, deleteParty, deleteUser, eventRouteIdentifier, eventTypeLabels, generateHTMLDraft, getEventDetail, getHomepage, listEvents, listImages, listParties, listPartyAttendees, listUsers, normalizePartyThemeFont, normalizePartyThemeHex, partyMediaFrameSize, partyMediaFrameStyle, partyMediaPosition, partyThemeFontFamily, partyThemeStyle, removePartyAttendee, revisePartySummary, saveMediaFromURL, uploadPartyMedia, sendHostEmail, sendPartyInvite, sendUserPasswordReset, startBracketEvent, startEvent, suggestPartyTheme, updateEventMetadata, updateHomepage, updateImageEventAssignment, updateImageHomepage, updateImageTags, updateParty, uploadAIImage, uploadImage } from "../lib/api";
+import { AppUser, BracketParticipant, DEFAULT_PARTY_MEDIA_HEIGHT, DEFAULT_PARTY_MEDIA_WIDTH, DEFAULT_PARTY_THEME_ACCENT, DEFAULT_PARTY_THEME_BACKGROUND, DEFAULT_PARTY_THEME_FONT, DEFAULT_PARTY_THEME_PRIMARY, EventDetail, EventRecord, EventTeamRecord, EventType, EventUserRecord, ImageRecord, MediaSearchItem, MediaSearchType, PARTY_THEME_FONTS, PartyAttendeeRecord, PartyRecord, completeEvent, createEvent, createEventContestant, createParty, createPartySignupItem, deleteEvent, deleteEventContestant, deleteImage, deleteParty, deleteUser, eventRouteIdentifier, eventTypeLabels, generateHTMLDraft, getEventDetail, getHomepage, listEvents, listImages, listParties, listPartyAttendees, listUsers, normalizePartyThemeFont, normalizePartyThemeHex, partyMediaFrameSize, partyMediaFrameStyle, partyThemeFontFamily, partyThemeStyle, removePartyAttendee, revisePartySummary, saveMediaFromURL, uploadPartyMedia, sendHostEmail, sendPartyInvite, sendUserPasswordReset, startBracketEvent, startEvent, suggestPartyTheme, updateEventMetadata, updateHomepage, updateImageEventAssignment, updateImageHomepage, updateImageTags, updateParty, uploadAIImage, uploadImage } from "../lib/api";
 import { isGifMediaItem, PARTY_MEDIA_CSE_HOST_ID, resetPartyMediaSearchElement, searchPartyMedia } from "../lib/googleCseSearch";
 import {
   birthdayPeopleForPartyMonth,
@@ -192,9 +192,12 @@ export default function HostPage() {
   const [partyMediaUrl, setPartyMediaUrl] = useState("");
   const [partyMediaWidth, setPartyMediaWidth] = useState(DEFAULT_PARTY_MEDIA_WIDTH);
   const [partyMediaHeight, setPartyMediaHeight] = useState(DEFAULT_PARTY_MEDIA_HEIGHT);
-  const [partyMediaPosX, setPartyMediaPosX] = useState(50);
-  const [partyMediaPosY, setPartyMediaPosY] = useState(50);
+  const [partyMediaPosX, setPartyMediaPosX] = useState(0);
+  const [partyMediaPosY, setPartyMediaPosY] = useState(0);
+  const [partyMediaCropWidth, setPartyMediaCropWidth] = useState(100);
+  const [partyMediaCropHeight, setPartyMediaCropHeight] = useState(100);
   const [partyMediaAdjusting, setPartyMediaAdjusting] = useState(false);
+  const [partyMediaSeedFrame, setPartyMediaSeedFrame] = useState(false);
   const [partyMediaModalOpen, setPartyMediaModalOpen] = useState(false);
   const [partyMediaType, setPartyMediaType] = useState<MediaSearchType>("image");
   const [partyMediaQuery, setPartyMediaQuery] = useState("");
@@ -598,8 +601,10 @@ export default function HostPage() {
     setPartyMediaUrl("");
     setPartyMediaWidth(DEFAULT_PARTY_MEDIA_WIDTH);
     setPartyMediaHeight(DEFAULT_PARTY_MEDIA_HEIGHT);
-    setPartyMediaPosX(50);
-    setPartyMediaPosY(50);
+    setPartyMediaPosX(0);
+    setPartyMediaPosY(0);
+    setPartyMediaCropWidth(100);
+    setPartyMediaCropHeight(100);
     setPartyMediaAdjusting(false);
     setPartyMediaModalOpen(false);
     setPartyMediaType("image");
@@ -773,8 +778,11 @@ export default function HostPage() {
     const mediaFrame = partyMediaFrameSize(party.mediaWidth, party.mediaHeight);
     setPartyMediaWidth(mediaFrame.width);
     setPartyMediaHeight(mediaFrame.height);
-    setPartyMediaPosX(partyMediaPosition(party.mediaPosX));
-    setPartyMediaPosY(partyMediaPosition(party.mediaPosY));
+    const savedCrop = partyMediaCropFromSaved(party.mediaPosX, party.mediaPosY, party.mediaCropWidth, party.mediaCropHeight);
+    setPartyMediaPosX(savedCrop.x);
+    setPartyMediaPosY(savedCrop.y);
+    setPartyMediaCropWidth(party.mediaCropWidth > 0 ? savedCrop.width : 0);
+    setPartyMediaCropHeight(party.mediaCropHeight > 0 ? savedCrop.height : 0);
     setPartyMediaAdjusting(false);
     setPartyView("edit");
     setError("");
@@ -813,6 +821,8 @@ export default function HostPage() {
         mediaHeight: partyMediaUrl.trim() ? partyMediaHeight : 0,
         mediaPosX: partyMediaPosX,
         mediaPosY: partyMediaPosY,
+        mediaCropWidth: partyMediaCropWidth,
+        mediaCropHeight: partyMediaCropHeight,
         themePrimary: normalizePartyThemeHex(partyThemePrimary, DEFAULT_PARTY_THEME_PRIMARY),
         themeAccent: normalizePartyThemeHex(partyThemeAccent, DEFAULT_PARTY_THEME_ACCENT),
         themeBackground: normalizePartyThemeHex(partyThemeBackground, DEFAULT_PARTY_THEME_BACKGROUND),
@@ -1843,6 +1853,8 @@ export default function HostPage() {
         mediaHeight: partyMediaUrl.trim() ? partyMediaHeight : 0,
         mediaPosX: partyMediaPosX,
         mediaPosY: partyMediaPosY,
+        mediaCropWidth: partyMediaCropWidth,
+        mediaCropHeight: partyMediaCropHeight,
         themePrimary: normalizePartyThemeHex(partyThemePrimary, DEFAULT_PARTY_THEME_PRIMARY),
         themeAccent: normalizePartyThemeHex(partyThemeAccent, DEFAULT_PARTY_THEME_ACCENT),
         themeBackground: normalizePartyThemeHex(partyThemeBackground, DEFAULT_PARTY_THEME_BACKGROUND),
@@ -1922,7 +1934,7 @@ export default function HostPage() {
 
   const openPartyMediaModal = () => {
     setPartyMediaModalOpen(true);
-    setPartyMediaAdjusting(false);
+    setPartyMediaAdjusting(Boolean(partyMediaUrl.trim()));
     setPartyMediaType("image");
     setPartyMediaQuery("");
     setPartyMediaResults([]);
@@ -1930,8 +1942,24 @@ export default function HostPage() {
   };
 
   const resetPartyMediaCrop = () => {
-    setPartyMediaPosX(50);
-    setPartyMediaPosY(50);
+    setPartyMediaPosX(0);
+    setPartyMediaPosY(0);
+    setPartyMediaCropWidth(100);
+    setPartyMediaCropHeight(100);
+    setPartyMediaSeedFrame(true);
+  };
+
+  const applyPartyMediaCrop = (
+    crop: { x: number; y: number; width: number; height: number },
+    frame: { width: number; height: number },
+  ) => {
+    setPartyMediaPosX(Math.round(crop.x));
+    setPartyMediaPosY(Math.round(crop.y));
+    setPartyMediaCropWidth(Math.round(crop.width));
+    setPartyMediaCropHeight(Math.round(crop.height));
+    setPartyMediaWidth(frame.width);
+    setPartyMediaHeight(frame.height);
+    setPartyMediaSeedFrame(false);
   };
 
   const selectPartyMediaType = (type: MediaSearchType) => {
@@ -2720,24 +2748,20 @@ export default function HostPage() {
                         <span>Party media</span>
                         {partyMediaUrl ? (
                           <>
-                            <PartyMediaFrame
-                              src={partyMediaUrl}
-                              width={partyMediaWidth}
-                              height={partyMediaHeight}
-                              posX={partyMediaPosX}
-                              posY={partyMediaPosY}
-                              onResize={(width, height) => {
-                                setPartyMediaWidth(width);
-                                setPartyMediaHeight(height);
-                              }}
-                              onPositionChange={(posX, posY) => {
-                                setPartyMediaPosX(posX);
-                                setPartyMediaPosY(posY);
-                              }}
-                              onReplace={openPartyMediaModal}
-                            />
+                            <button className="party-media-preview-button" type="button" onClick={openPartyMediaModal} aria-label="Edit party media">
+                              <span className="party-detail-media party-detail-media-framed">
+                                <PartyMediaView
+                                  src={partyMediaUrl}
+                                  posX={partyMediaPosX}
+                                  posY={partyMediaPosY}
+                                  cropWidth={partyMediaCropWidth}
+                                  cropHeight={partyMediaCropHeight}
+                                  framed
+                                />
+                              </span>
+                            </button>
                             <p className="party-media-frame-hint">
-                              Drag the image to crop it, or the corner to reshape the frame. The column stays on the right and grows only if this frame is wider.
+                              This is the cropped image. Open it to see the full picture and choose what shows.
                             </p>
                           </>
                         ) : (
@@ -3235,24 +3259,14 @@ export default function HostPage() {
                 <div className="party-setup-media">
                   {partyMediaUrl ? (
                     <div className="party-setup-media-selected">
-                      <PartyMediaFrame
+                      <PartyMediaCropper
                         src={partyMediaUrl}
-                        width={partyMediaWidth}
-                        height={partyMediaHeight}
-                        posX={partyMediaPosX}
-                        posY={partyMediaPosY}
-                        standalone
-                        onResize={(width, height) => {
-                          setPartyMediaWidth(width);
-                          setPartyMediaHeight(height);
-                        }}
-                        onPositionChange={(posX, posY) => {
-                          setPartyMediaPosX(posX);
-                          setPartyMediaPosY(posY);
-                        }}
+                        crop={partyMediaCropFromSaved(partyMediaPosX, partyMediaPosY, partyMediaCropWidth, partyMediaCropHeight)}
+                        fitFrame={partyMediaSeedFrame}
+                        onChange={applyPartyMediaCrop}
                       />
                       <p className="party-media-frame-hint">
-                        Drag the image to crop it, or the corner to reshape the frame.
+                        The full image stays visible. Drag the box to move the crop, and the corner to change what gets shown.
                       </p>
                       <button className="auth-secondary" type="button" onClick={() => setPartyMediaUrl("")} disabled={partyMediaSaving}>
                         Remove media
@@ -3681,23 +3695,13 @@ export default function HostPage() {
               {partyMediaAdjusting && partyMediaUrl ? (
                 <div className="party-media-adjust">
                   <p className="party-media-frame-hint">
-                    Drag the image to crop it. Drag the corner to reshape the frame. The party column stays on the right and grows only if the frame is wider than the usual column.
+                    The full image stays visible. Drag the box to move the crop, and the corner to change its size and shape.
                   </p>
-                  <PartyMediaFrame
+                  <PartyMediaCropper
                     src={partyMediaUrl}
-                    width={partyMediaWidth}
-                    height={partyMediaHeight}
-                    posX={partyMediaPosX}
-                    posY={partyMediaPosY}
-                    standalone
-                    onResize={(width, height) => {
-                      setPartyMediaWidth(width);
-                      setPartyMediaHeight(height);
-                    }}
-                    onPositionChange={(posX, posY) => {
-                      setPartyMediaPosX(posX);
-                      setPartyMediaPosY(posY);
-                    }}
+                    crop={partyMediaCropFromSaved(partyMediaPosX, partyMediaPosY, partyMediaCropWidth, partyMediaCropHeight)}
+                    fitFrame={partyMediaSeedFrame}
+                    onChange={applyPartyMediaCrop}
                   />
                   <div className="party-media-adjust-actions">
                     <button className="auth-secondary" type="button" onClick={() => setPartyMediaAdjusting(false)} disabled={partyMediaSaving}>
