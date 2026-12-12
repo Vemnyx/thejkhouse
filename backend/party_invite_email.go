@@ -90,6 +90,49 @@ func partyInviteBirthdayBlock(people []partyBirthdayPerson, partyDate time.Time,
 	return htmlBlock, textBlock
 }
 
+func partyInviteMediaBlock(party Party, borderColor string) string {
+	mediaURL := strings.TrimSpace(party.MediaURL)
+	if mediaURL == "" {
+		return ""
+	}
+	escapedURL := html.EscapeString(mediaURL)
+	if party.MediaCropWidth <= 0 || party.MediaCropHeight <= 0 {
+		return fmt.Sprintf(`
+        <div style="margin:24px 0 0;overflow:hidden;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
+          <img src="%s" alt="" width="568" style="display:block;width:100%%;max-height:320px;object-fit:cover;border:0;" />
+        </div>`, html.EscapeString(borderColor), escapedURL)
+	}
+
+	cropW := clampInt(party.MediaCropWidth, 5, 100)
+	cropH := clampInt(party.MediaCropHeight, 5, 100)
+	cropX := clampInt(party.MediaPosX, 0, 100-cropW)
+	cropY := clampInt(party.MediaPosY, 0, 100-cropH)
+	frameW := party.MediaWidth
+	frameH := party.MediaHeight
+	if frameW <= 0 || frameH <= 0 {
+		frameW = 360
+		frameH = 440
+	}
+	scaleX := 100.0 / float64(cropW)
+	scaleY := 100.0 / float64(cropH)
+	aspectPadding := float64(frameH) / float64(frameW) * 100
+
+	return fmt.Sprintf(`
+        <div style="margin:24px 0 0;overflow:hidden;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
+          <div style="position:relative;width:100%%;height:0;padding-bottom:%.2f%%;overflow:hidden;">
+            <img src="%s" alt="" width="568" style="position:absolute;display:block;border:0;width:%.2f%%;height:%.2f%%;left:%.2f%%;top:%.2f%%;" />
+          </div>
+        </div>`,
+		html.EscapeString(borderColor),
+		aspectPadding,
+		escapedURL,
+		scaleX*100,
+		scaleY*100,
+		-float64(cropX)*scaleX,
+		-float64(cropY)*scaleY,
+	)
+}
+
 func partyInviteEmail(party Party, greetingName string, cta partyInviteCTA, birthdayPeople []partyBirthdayPerson) (string, string) {
 	name := strings.TrimSpace(greetingName)
 	if name == "" {
@@ -120,13 +163,7 @@ func partyInviteEmail(party Party, greetingName string, cta partyInviteCTA, birt
 	escapedBackground := html.EscapeString(background)
 	escapedFontFamily := html.EscapeString(fontFamily)
 
-	mediaBlock := ""
-	if strings.TrimSpace(party.MediaURL) != "" {
-		mediaBlock = fmt.Sprintf(`
-        <div style="margin:24px 0 0;overflow:hidden;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
-          <img src="%s" alt="" style="display:block;width:100%%;max-height:320px;object-fit:cover;" />
-        </div>`, primaryBorderMedia, html.EscapeString(party.MediaURL))
-	}
+	mediaBlock := partyInviteMediaBlock(party, primaryBorderMedia)
 
 	summaryBlock := ""
 	if escapedSummary != "" {
