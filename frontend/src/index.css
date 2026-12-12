@@ -2278,10 +2278,6 @@ body {
   align-items: start;
 }
 
-.party-detail-body-framed {
-  grid-template-columns: minmax(0, 1.15fr) minmax(max(14rem, var(--party-media-width)), 0.85fr);
-}
-
 .party-detail-main {
   display: grid;
   gap: 1rem;
@@ -2452,9 +2448,9 @@ body {
 .party-media-frame-standalone,
 .party-detail-media-framed,
 .party-detail-body-framed .party-media-frame:not(.party-media-frame-standalone) {
-  width: min(100%, var(--party-media-width));
-  justify-self: end;
-  margin-left: auto;
+  width: 100%;
+  justify-self: stretch;
+  margin-left: 0;
 }
 
 .party-detail-media-framed img,
