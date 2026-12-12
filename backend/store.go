@@ -593,7 +593,7 @@ func (s *userStore) deleteImage(ctx context.Context, id int64) error {
 	return nil
 }
 
-const partyColumns = `id, label, date, summary, partiful_url, media_url, media_width, media_height, theme_primary, theme_accent, theme_background, theme_font, byom`
+const partyColumns = `id, label, date, summary, partiful_url, media_url, media_width, media_height, media_pos_x, media_pos_y, theme_primary, theme_accent, theme_background, theme_font, byom`
 
 func scanParty(scanner interface{ Scan(dest ...any) error }) (Party, error) {
 	var party Party
@@ -606,6 +606,8 @@ func scanParty(scanner interface{ Scan(dest ...any) error }) (Party, error) {
 		&party.MediaURL,
 		&party.MediaWidth,
 		&party.MediaHeight,
+		&party.MediaPosX,
+		&party.MediaPosY,
 		&party.ThemePrimary,
 		&party.ThemeAccent,
 		&party.ThemeBackground,
@@ -656,11 +658,11 @@ func (s *userStore) getPartyByID(ctx context.Context, id int64) (Party, error) {
 	return party, nil
 }
 
-func (s *userStore) createParty(ctx context.Context, label string, date time.Time, summary, partifulURL, mediaURL string, mediaWidth, mediaHeight int, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
+func (s *userStore) createParty(ctx context.Context, label string, date time.Time, summary, partifulURL, mediaURL string, mediaWidth, mediaHeight, mediaPosX, mediaPosY int, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
 	party, err := scanParty(s.pool.QueryRow(
 		ctx,
-		`INSERT INTO parties (label, date, summary, partiful_url, media_url, media_width, media_height, theme_primary, theme_accent, theme_background, theme_font, byom)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		`INSERT INTO parties (label, date, summary, partiful_url, media_url, media_width, media_height, media_pos_x, media_pos_y, theme_primary, theme_accent, theme_background, theme_font, byom)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		 RETURNING `+partyColumns,
 		label,
 		date,
@@ -669,6 +671,8 @@ func (s *userStore) createParty(ctx context.Context, label string, date time.Tim
 		mediaURL,
 		mediaWidth,
 		mediaHeight,
+		mediaPosX,
+		mediaPosY,
 		themePrimary,
 		themeAccent,
 		themeBackground,
@@ -682,11 +686,11 @@ func (s *userStore) createParty(ctx context.Context, label string, date time.Tim
 	return party, nil
 }
 
-func (s *userStore) updateParty(ctx context.Context, id int64, label string, date time.Time, summary, partifulURL, mediaURL string, mediaWidth, mediaHeight int, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
+func (s *userStore) updateParty(ctx context.Context, id int64, label string, date time.Time, summary, partifulURL, mediaURL string, mediaWidth, mediaHeight, mediaPosX, mediaPosY int, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
 	party, err := scanParty(s.pool.QueryRow(
 		ctx,
 		`UPDATE parties
-		 SET label = $2, date = $3, summary = $4, partiful_url = $5, media_url = $6, media_width = $7, media_height = $8, theme_primary = $9, theme_accent = $10, theme_background = $11, theme_font = $12, byom = $13
+		 SET label = $2, date = $3, summary = $4, partiful_url = $5, media_url = $6, media_width = $7, media_height = $8, media_pos_x = $9, media_pos_y = $10, theme_primary = $11, theme_accent = $12, theme_background = $13, theme_font = $14, byom = $15
 		 WHERE id = $1
 		 RETURNING `+partyColumns,
 		id,
@@ -697,6 +701,8 @@ func (s *userStore) updateParty(ctx context.Context, id int64, label string, dat
 		mediaURL,
 		mediaWidth,
 		mediaHeight,
+		mediaPosX,
+		mediaPosY,
 		themePrimary,
 		themeAccent,
 		themeBackground,

@@ -2279,11 +2279,7 @@ body {
 }
 
 .party-detail-body-framed {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.party-detail-body-framed > .party-detail-side {
-  width: min(100%, var(--party-media-width));
+  grid-template-columns: minmax(0, 1.15fr) minmax(max(14rem, var(--party-media-width)), 0.85fr);
 }
 
 .party-detail-main {
@@ -2453,8 +2449,12 @@ body {
   box-shadow: 0 12px 32px color-mix(in srgb, var(--party-theme-background, #000) 55%, transparent);
 }
 
-.party-media-frame-standalone {
+.party-media-frame-standalone,
+.party-detail-media-framed,
+.party-detail-body-framed .party-media-frame:not(.party-media-frame-standalone) {
   width: min(100%, var(--party-media-width));
+  justify-self: end;
+  margin-left: auto;
 }
 
 .party-detail-media-framed img,
@@ -2471,14 +2471,30 @@ body {
   box-shadow: none;
 }
 
-.party-media-frame-open {
+.party-media-frame-open,
+.party-media-frame-pan {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+.party-media-frame-open {
   cursor: pointer;
+}
+
+.party-media-frame-pan {
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.party-media-frame-pan:active {
+  cursor: grabbing;
 }
 
 .party-media-frame-handle {
@@ -2513,6 +2529,19 @@ body {
   color: color-mix(in srgb, var(--party-theme-accent, var(--ink-muted)) 75%, #f4f0fa);
   font-size: 0.82rem;
   line-height: 1.4;
+}
+
+.party-media-adjust {
+  display: grid;
+  justify-items: end;
+  gap: 0.85rem;
+}
+
+.party-media-adjust-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
 }
 
 .party-birthday-section {
@@ -3465,6 +3494,21 @@ body {
   object-fit: cover;
   border-radius: 0.85rem;
   border: 1px solid rgba(232, 120, 143, 0.22);
+}
+
+.party-setup-media-selected .party-media-frame img,
+.party-media-adjust .party-media-frame img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.party-media-adjust .party-media-frame-hint {
+  justify-self: stretch;
 }
 
 .party-setup-summary {

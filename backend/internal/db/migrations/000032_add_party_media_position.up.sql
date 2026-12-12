@@ -1,0 +1,3 @@
+ALTER TABLE parties
+    ADD COLUMN IF NOT EXISTS media_pos_x integer NOT NULL DEFAULT 50,
+    ADD COLUMN IF NOT EXISTS media_pos_y integer NOT NULL DEFAULT 50;

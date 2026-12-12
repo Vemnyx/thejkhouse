@@ -66,6 +66,8 @@ export type PartyRecord = {
   mediaUrl: string;
   mediaWidth: number;
   mediaHeight: number;
+  mediaPosX: number;
+  mediaPosY: number;
   themePrimary: string;
   themeAccent: string;
   themeBackground: string;
@@ -92,6 +94,17 @@ export function partyMediaFrameSize(width?: number, height?: number) {
     width: Math.min(MAX_PARTY_MEDIA_WIDTH, Math.max(MIN_PARTY_MEDIA_WIDTH, nextWidth)),
     height: Math.min(MAX_PARTY_MEDIA_HEIGHT, Math.max(MIN_PARTY_MEDIA_HEIGHT, nextHeight)),
   };
+}
+
+export function partyMediaPosition(value?: number) {
+  if (value == null || Number.isNaN(value)) {
+    return 50;
+  }
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+export function partyMediaObjectPosition(posX?: number, posY?: number) {
+  return `${partyMediaPosition(posX)}% ${partyMediaPosition(posY)}%`;
 }
 
 export function partyMediaFrameStyle(width: number, height: number): CSSProperties {
@@ -314,6 +327,8 @@ export type CreatePartyPayload = {
   mediaUrl?: string;
   mediaWidth?: number;
   mediaHeight?: number;
+  mediaPosX?: number;
+  mediaPosY?: number;
   themePrimary?: string;
   themeAccent?: string;
   themeBackground?: string;

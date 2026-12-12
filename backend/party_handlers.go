@@ -71,6 +71,13 @@ func normalizePartyMediaFrame(width, height int) (int, int) {
 	return clampInt(width, minPartyMediaWidth, maxPartyMediaWidth), clampInt(height, minPartyMediaHeight, maxPartyMediaHeight)
 }
 
+func normalizePartyMediaPosition(value *int) int {
+	if value == nil {
+		return 50
+	}
+	return clampInt(*value, 0, 100)
+}
+
 func clampInt(value, min, max int) int {
 	if value < min {
 		return min
@@ -125,6 +132,8 @@ type createPartyRequest struct {
 	MediaURL        string `json:"mediaUrl"`
 	MediaWidth      int    `json:"mediaWidth"`
 	MediaHeight     int    `json:"mediaHeight"`
+	MediaPosX       *int   `json:"mediaPosX"`
+	MediaPosY       *int   `json:"mediaPosY"`
 	ThemePrimary    string `json:"themePrimary"`
 	ThemeAccent     string `json:"themeAccent"`
 	ThemeBackground string `json:"themeBackground"`
@@ -226,6 +235,8 @@ func (s *apiServer) handleParties(w http.ResponseWriter, r *http.Request) {
 		mediaURL,
 		mediaWidth,
 		mediaHeight,
+		normalizePartyMediaPosition(req.MediaPosX),
+		normalizePartyMediaPosition(req.MediaPosY),
 		normalizePartyThemeColor(req.ThemePrimary, defaultPartyThemePrimary),
 		normalizePartyThemeColor(req.ThemeAccent, defaultPartyThemeAccent),
 		normalizePartyThemeColor(req.ThemeBackground, defaultPartyThemeBackground),
@@ -361,6 +372,8 @@ func (s *apiServer) handlePartyByID(w http.ResponseWriter, r *http.Request) {
 			mediaURL,
 			mediaWidth,
 			mediaHeight,
+			normalizePartyMediaPosition(req.MediaPosX),
+			normalizePartyMediaPosition(req.MediaPosY),
 			normalizePartyThemeColor(req.ThemePrimary, defaultPartyThemePrimary),
 			normalizePartyThemeColor(req.ThemeAccent, defaultPartyThemeAccent),
 			normalizePartyThemeColor(req.ThemeBackground, defaultPartyThemeBackground),

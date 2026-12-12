@@ -45,6 +45,8 @@ type Party struct {
 	MediaURL        string    `json:"mediaUrl"`
 	MediaWidth      int       `json:"mediaWidth"`
 	MediaHeight     int       `json:"mediaHeight"`
+	MediaPosX       int       `json:"mediaPosX"`
+	MediaPosY       int       `json:"mediaPosY"`
 	ThemePrimary    string    `json:"themePrimary"`
 	ThemeAccent     string    `json:"themeAccent"`
 	ThemeBackground string    `json:"themeBackground"`

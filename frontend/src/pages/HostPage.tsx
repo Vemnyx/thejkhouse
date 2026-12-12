@@ -7,7 +7,7 @@ import PartyMediaFrame from "../components/PartyMediaFrame";
 import PartySignupDraftEditor, { type PartySignupDraftItem } from "../components/PartySignupDraftEditor";
 import PartySignupModal from "../components/PartySignupModal";
 import { useAuth } from "../context/AuthContext";
-import { AppUser, BracketParticipant, DEFAULT_PARTY_MEDIA_HEIGHT, DEFAULT_PARTY_MEDIA_WIDTH, DEFAULT_PARTY_THEME_ACCENT, DEFAULT_PARTY_THEME_BACKGROUND, DEFAULT_PARTY_THEME_FONT, DEFAULT_PARTY_THEME_PRIMARY, EventDetail, EventRecord, EventTeamRecord, EventType, EventUserRecord, ImageRecord, MediaSearchItem, MediaSearchType, PARTY_THEME_FONTS, PartyAttendeeRecord, PartyRecord, completeEvent, createEvent, createEventContestant, createParty, createPartySignupItem, deleteEvent, deleteEventContestant, deleteImage, deleteParty, deleteUser, eventRouteIdentifier, eventTypeLabels, generateHTMLDraft, getEventDetail, getHomepage, listEvents, listImages, listParties, listPartyAttendees, listUsers, normalizePartyThemeFont, normalizePartyThemeHex, partyMediaFrameSize, partyMediaFrameStyle, partyThemeFontFamily, partyThemeStyle, removePartyAttendee, revisePartySummary, saveMediaFromURL, uploadPartyMedia, sendHostEmail, sendPartyInvite, sendUserPasswordReset, startBracketEvent, startEvent, suggestPartyTheme, updateEventMetadata, updateHomepage, updateImageEventAssignment, updateImageHomepage, updateImageTags, updateParty, uploadAIImage, uploadImage } from "../lib/api";
+import { AppUser, BracketParticipant, DEFAULT_PARTY_MEDIA_HEIGHT, DEFAULT_PARTY_MEDIA_WIDTH, DEFAULT_PARTY_THEME_ACCENT, DEFAULT_PARTY_THEME_BACKGROUND, DEFAULT_PARTY_THEME_FONT, DEFAULT_PARTY_THEME_PRIMARY, EventDetail, EventRecord, EventTeamRecord, EventType, EventUserRecord, ImageRecord, MediaSearchItem, MediaSearchType, PARTY_THEME_FONTS, PartyAttendeeRecord, PartyRecord, completeEvent, createEvent, createEventContestant, createParty, createPartySignupItem, deleteEvent, deleteEventContestant, deleteImage, deleteParty, deleteUser, eventRouteIdentifier, eventTypeLabels, generateHTMLDraft, getEventDetail, getHomepage, listEvents, listImages, listParties, listPartyAttendees, listUsers, normalizePartyThemeFont, normalizePartyThemeHex, partyMediaFrameSize, partyMediaFrameStyle, partyMediaPosition, partyThemeFontFamily, partyThemeStyle, removePartyAttendee, revisePartySummary, saveMediaFromURL, uploadPartyMedia, sendHostEmail, sendPartyInvite, sendUserPasswordReset, startBracketEvent, startEvent, suggestPartyTheme, updateEventMetadata, updateHomepage, updateImageEventAssignment, updateImageHomepage, updateImageTags, updateParty, uploadAIImage, uploadImage } from "../lib/api";
 import { isGifMediaItem, PARTY_MEDIA_CSE_HOST_ID, resetPartyMediaSearchElement, searchPartyMedia } from "../lib/googleCseSearch";
 import {
   birthdayPeopleForPartyMonth,
@@ -192,6 +192,9 @@ export default function HostPage() {
   const [partyMediaUrl, setPartyMediaUrl] = useState("");
   const [partyMediaWidth, setPartyMediaWidth] = useState(DEFAULT_PARTY_MEDIA_WIDTH);
   const [partyMediaHeight, setPartyMediaHeight] = useState(DEFAULT_PARTY_MEDIA_HEIGHT);
+  const [partyMediaPosX, setPartyMediaPosX] = useState(50);
+  const [partyMediaPosY, setPartyMediaPosY] = useState(50);
+  const [partyMediaAdjusting, setPartyMediaAdjusting] = useState(false);
   const [partyMediaModalOpen, setPartyMediaModalOpen] = useState(false);
   const [partyMediaType, setPartyMediaType] = useState<MediaSearchType>("image");
   const [partyMediaQuery, setPartyMediaQuery] = useState("");
@@ -595,6 +598,9 @@ export default function HostPage() {
     setPartyMediaUrl("");
     setPartyMediaWidth(DEFAULT_PARTY_MEDIA_WIDTH);
     setPartyMediaHeight(DEFAULT_PARTY_MEDIA_HEIGHT);
+    setPartyMediaPosX(50);
+    setPartyMediaPosY(50);
+    setPartyMediaAdjusting(false);
     setPartyMediaModalOpen(false);
     setPartyMediaType("image");
     setPartyMediaQuery("");
@@ -767,6 +773,9 @@ export default function HostPage() {
     const mediaFrame = partyMediaFrameSize(party.mediaWidth, party.mediaHeight);
     setPartyMediaWidth(mediaFrame.width);
     setPartyMediaHeight(mediaFrame.height);
+    setPartyMediaPosX(partyMediaPosition(party.mediaPosX));
+    setPartyMediaPosY(partyMediaPosition(party.mediaPosY));
+    setPartyMediaAdjusting(false);
     setPartyView("edit");
     setError("");
     setPartySuccess("");
@@ -802,6 +811,8 @@ export default function HostPage() {
         mediaUrl: partyMediaUrl.trim(),
         mediaWidth: partyMediaUrl.trim() ? partyMediaWidth : 0,
         mediaHeight: partyMediaUrl.trim() ? partyMediaHeight : 0,
+        mediaPosX: partyMediaPosX,
+        mediaPosY: partyMediaPosY,
         themePrimary: normalizePartyThemeHex(partyThemePrimary, DEFAULT_PARTY_THEME_PRIMARY),
         themeAccent: normalizePartyThemeHex(partyThemeAccent, DEFAULT_PARTY_THEME_ACCENT),
         themeBackground: normalizePartyThemeHex(partyThemeBackground, DEFAULT_PARTY_THEME_BACKGROUND),
@@ -1830,6 +1841,8 @@ export default function HostPage() {
         mediaUrl: partyMediaUrl.trim(),
         mediaWidth: partyMediaUrl.trim() ? partyMediaWidth : 0,
         mediaHeight: partyMediaUrl.trim() ? partyMediaHeight : 0,
+        mediaPosX: partyMediaPosX,
+        mediaPosY: partyMediaPosY,
         themePrimary: normalizePartyThemeHex(partyThemePrimary, DEFAULT_PARTY_THEME_PRIMARY),
         themeAccent: normalizePartyThemeHex(partyThemeAccent, DEFAULT_PARTY_THEME_ACCENT),
         themeBackground: normalizePartyThemeHex(partyThemeBackground, DEFAULT_PARTY_THEME_BACKGROUND),
@@ -1909,10 +1922,16 @@ export default function HostPage() {
 
   const openPartyMediaModal = () => {
     setPartyMediaModalOpen(true);
+    setPartyMediaAdjusting(false);
     setPartyMediaType("image");
     setPartyMediaQuery("");
     setPartyMediaResults([]);
     setPartyMediaError("");
+  };
+
+  const resetPartyMediaCrop = () => {
+    setPartyMediaPosX(50);
+    setPartyMediaPosY(50);
   };
 
   const selectPartyMediaType = (type: MediaSearchType) => {
@@ -1929,6 +1948,7 @@ export default function HostPage() {
       return;
     }
     setPartyMediaModalOpen(false);
+    setPartyMediaAdjusting(false);
     setPartyMediaError("");
   };
 
@@ -1942,12 +1962,10 @@ export default function HostPage() {
       const token = await firebaseUser.getIdToken();
       const saved = await saveMediaFromURL(token, item.link);
       setPartyMediaUrl(saved.imageUrl);
-      if (partyMediaModalOpen) {
-        setPartyMediaModalOpen(false);
-      }
+      resetPartyMediaCrop();
+      setPartyMediaAdjusting(true);
       setPartyMediaResults([]);
       setPartyMediaQuery("");
-      setPartyMediaType("image");
       setError("");
     } catch (err) {
       const message = err instanceof Error ? err.message : "failed to save media";
@@ -1968,12 +1986,10 @@ export default function HostPage() {
       const token = await firebaseUser.getIdToken();
       const saved = await uploadPartyMedia(token, file);
       setPartyMediaUrl(saved.imageUrl);
-      if (partyMediaModalOpen) {
-        setPartyMediaModalOpen(false);
-      }
+      resetPartyMediaCrop();
+      setPartyMediaAdjusting(true);
       setPartyMediaResults([]);
       setPartyMediaQuery("");
-      setPartyMediaType("image");
       setError("");
     } catch (err) {
       const message = err instanceof Error ? err.message : "failed to upload media";
@@ -2708,14 +2724,20 @@ export default function HostPage() {
                               src={partyMediaUrl}
                               width={partyMediaWidth}
                               height={partyMediaHeight}
+                              posX={partyMediaPosX}
+                              posY={partyMediaPosY}
                               onResize={(width, height) => {
                                 setPartyMediaWidth(width);
                                 setPartyMediaHeight(height);
                               }}
+                              onPositionChange={(posX, posY) => {
+                                setPartyMediaPosX(posX);
+                                setPartyMediaPosY(posY);
+                              }}
                               onReplace={openPartyMediaModal}
                             />
                             <p className="party-media-frame-hint">
-                              Drag the corner to set how much of the image shows. The column below matches this width.
+                              Drag the image to crop it, or the corner to reshape the frame. The column stays on the right and grows only if this frame is wider.
                             </p>
                           </>
                         ) : (
@@ -3217,14 +3239,20 @@ export default function HostPage() {
                         src={partyMediaUrl}
                         width={partyMediaWidth}
                         height={partyMediaHeight}
+                        posX={partyMediaPosX}
+                        posY={partyMediaPosY}
                         standalone
                         onResize={(width, height) => {
                           setPartyMediaWidth(width);
                           setPartyMediaHeight(height);
                         }}
+                        onPositionChange={(posX, posY) => {
+                          setPartyMediaPosX(posX);
+                          setPartyMediaPosY(posY);
+                        }}
                       />
                       <p className="party-media-frame-hint">
-                        Drag the corner to set how much of the image shows. The party page column below it uses this width.
+                        Drag the image to crop it, or the corner to reshape the frame.
                       </p>
                       <button className="auth-secondary" type="button" onClick={() => setPartyMediaUrl("")} disabled={partyMediaSaving}>
                         Remove media
@@ -3647,9 +3675,41 @@ export default function HostPage() {
               onMouseDown={(event) => event.stopPropagation()}
             >
               <button className="modal-close party-media-modal-close" type="button" onClick={closePartyMediaModal} aria-label="Close media picker">
-                x
-              </button>
+                  x
+                </button>
 
+              {partyMediaAdjusting && partyMediaUrl ? (
+                <div className="party-media-adjust">
+                  <p className="party-media-frame-hint">
+                    Drag the image to crop it. Drag the corner to reshape the frame. The party column stays on the right and grows only if the frame is wider than the usual column.
+                  </p>
+                  <PartyMediaFrame
+                    src={partyMediaUrl}
+                    width={partyMediaWidth}
+                    height={partyMediaHeight}
+                    posX={partyMediaPosX}
+                    posY={partyMediaPosY}
+                    standalone
+                    onResize={(width, height) => {
+                      setPartyMediaWidth(width);
+                      setPartyMediaHeight(height);
+                    }}
+                    onPositionChange={(posX, posY) => {
+                      setPartyMediaPosX(posX);
+                      setPartyMediaPosY(posY);
+                    }}
+                  />
+                  <div className="party-media-adjust-actions">
+                    <button className="auth-secondary" type="button" onClick={() => setPartyMediaAdjusting(false)} disabled={partyMediaSaving}>
+                      Choose another
+                    </button>
+                    <button className="auth-submit" type="button" onClick={closePartyMediaModal} disabled={partyMediaSaving}>
+                      Use this crop
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
               {renderPartyMediaUpload("You can also drop a file here, or search below.")}
 
               <div className="party-media-search">
@@ -3732,6 +3792,8 @@ export default function HostPage() {
                 </div>
               ) : null}
               {partyMediaSaving ? <p className="dashboard-copy">Saving media...</p> : null}
+                </>
+              )}
             </section>
           </div>
         ) : null}

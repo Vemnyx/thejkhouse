@@ -16,6 +16,7 @@ import {
   partyRouteIdentifier,
   partyMediaFrameSize,
   partyMediaFrameStyle,
+  partyMediaObjectPosition,
   partyThemeStyle,
 } from "../lib/api";
 import { birthdayPeopleForPartyMonth, formatPartyDateTime, partyMonthLabel } from "../lib/partyTime";
@@ -299,7 +300,11 @@ export default function PartyPage() {
                     className={mediaFrame ? "party-detail-media party-detail-media-framed" : "party-detail-media"}
                     aria-label="Party media"
                   >
-                    <img src={party.mediaUrl} alt="" />
+                    <img
+                      src={party.mediaUrl}
+                      alt=""
+                      style={mediaFrame ? { objectPosition: partyMediaObjectPosition(party.mediaPosX, party.mediaPosY) } : undefined}
+                    />
                   </div>
                 ) : null}
 
