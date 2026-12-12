@@ -14,6 +14,8 @@ import {
   listPartyAttendees,
   listUsers,
   partyRouteIdentifier,
+  partyMediaFrameSize,
+  partyMediaFrameStyle,
   partyThemeStyle,
 } from "../lib/api";
 import { birthdayPeopleForPartyMonth, formatPartyDateTime, partyMonthLabel } from "../lib/partyTime";
@@ -175,6 +177,9 @@ export default function PartyPage() {
 
   const canShowRsvpButton = Boolean(party && !party.partifulUrl && new Date(party.date).getTime() > Date.now());
   const themeStyle = party ? partyThemeStyle(party) : undefined;
+  const mediaFrame = party?.mediaUrl && party.mediaWidth > 0 && party.mediaHeight > 0
+    ? partyMediaFrameSize(party.mediaWidth, party.mediaHeight)
+    : null;
 
   return (
     <main
@@ -241,7 +246,10 @@ export default function PartyPage() {
               </section>
             </header>
 
-            <div className="party-detail-body">
+            <div
+              className={mediaFrame ? "party-detail-body party-detail-body-framed" : "party-detail-body"}
+              style={mediaFrame ? partyMediaFrameStyle(mediaFrame.width, mediaFrame.height) : undefined}
+            >
               <div className="party-detail-main">
                 {party.summary ? <p className="party-detail-summary">{party.summary}</p> : null}
 
@@ -287,7 +295,10 @@ export default function PartyPage() {
 
               <aside className="party-detail-side">
                 {party.mediaUrl ? (
-                  <div className="party-detail-media" aria-label="Party media">
+                  <div
+                    className={mediaFrame ? "party-detail-media party-detail-media-framed" : "party-detail-media"}
+                    aria-label="Party media"
+                  >
                     <img src={party.mediaUrl} alt="" />
                   </div>
                 ) : null}

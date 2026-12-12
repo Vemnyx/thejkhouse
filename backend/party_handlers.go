@@ -22,6 +22,10 @@ const (
 	defaultPartyThemeAccent     = "#b8926a"
 	defaultPartyThemeBackground = "#030303"
 	defaultPartyThemeFont       = "cinzel-decorative"
+	minPartyMediaWidth          = 180
+	maxPartyMediaWidth          = 640
+	minPartyMediaHeight         = 140
+	maxPartyMediaHeight         = 760
 )
 
 var partyThemeHexRE = regexp.MustCompile(`(?i)^#[0-9a-f]{6}$`)
@@ -58,6 +62,23 @@ func normalizePartyThemeFont(value string) string {
 		return value
 	}
 	return defaultPartyThemeFont
+}
+
+func normalizePartyMediaFrame(width, height int) (int, int) {
+	if width <= 0 && height <= 0 {
+		return 0, 0
+	}
+	return clampInt(width, minPartyMediaWidth, maxPartyMediaWidth), clampInt(height, minPartyMediaHeight, maxPartyMediaHeight)
+}
+
+func clampInt(value, min, max int) int {
+	if value < min {
+		return min
+	}
+	if value > max {
+		return max
+	}
+	return value
 }
 
 func partyThemeFontFamily(value string) string {
@@ -102,6 +123,8 @@ type createPartyRequest struct {
 	Summary         string `json:"summary"`
 	PartifulURL     string `json:"partifulUrl"`
 	MediaURL        string `json:"mediaUrl"`
+	MediaWidth      int    `json:"mediaWidth"`
+	MediaHeight     int    `json:"mediaHeight"`
 	ThemePrimary    string `json:"themePrimary"`
 	ThemeAccent     string `json:"themeAccent"`
 	ThemeBackground string `json:"themeBackground"`
@@ -189,6 +212,10 @@ func (s *apiServer) handleParties(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
 	}
+	mediaWidth, mediaHeight := normalizePartyMediaFrame(req.MediaWidth, req.MediaHeight)
+	if mediaURL == "" {
+		mediaWidth, mediaHeight = 0, 0
+	}
 
 	party, err := s.store.createParty(
 		r.Context(),
@@ -197,6 +224,8 @@ func (s *apiServer) handleParties(w http.ResponseWriter, r *http.Request) {
 		strings.TrimSpace(req.Summary),
 		strings.TrimSpace(req.PartifulURL),
 		mediaURL,
+		mediaWidth,
+		mediaHeight,
 		normalizePartyThemeColor(req.ThemePrimary, defaultPartyThemePrimary),
 		normalizePartyThemeColor(req.ThemeAccent, defaultPartyThemeAccent),
 		normalizePartyThemeColor(req.ThemeBackground, defaultPartyThemeBackground),
@@ -317,6 +346,10 @@ func (s *apiServer) handlePartyByID(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadGateway, err.Error())
 			return
 		}
+		mediaWidth, mediaHeight := normalizePartyMediaFrame(req.MediaWidth, req.MediaHeight)
+		if mediaURL == "" {
+			mediaWidth, mediaHeight = 0, 0
+		}
 
 		party, err := s.store.updateParty(
 			r.Context(),
@@ -326,6 +359,8 @@ func (s *apiServer) handlePartyByID(w http.ResponseWriter, r *http.Request) {
 			strings.TrimSpace(req.Summary),
 			strings.TrimSpace(req.PartifulURL),
 			mediaURL,
+			mediaWidth,
+			mediaHeight,
 			normalizePartyThemeColor(req.ThemePrimary, defaultPartyThemePrimary),
 			normalizePartyThemeColor(req.ThemeAccent, defaultPartyThemeAccent),
 			normalizePartyThemeColor(req.ThemeBackground, defaultPartyThemeBackground),

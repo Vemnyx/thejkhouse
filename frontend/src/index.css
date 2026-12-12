@@ -2278,6 +2278,14 @@ body {
   align-items: start;
 }
 
+.party-detail-body-framed {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.party-detail-body-framed > .party-detail-side {
+  width: min(100%, var(--party-media-width));
+}
+
 .party-detail-main {
   display: grid;
   gap: 1rem;
@@ -2431,6 +2439,80 @@ body {
   border-radius: 0.85rem;
   border: 1px solid color-mix(in srgb, var(--party-theme-primary, var(--rose-glow)) 20%, transparent);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--party-theme-background, #000) 55%, transparent);
+}
+
+.party-detail-media-framed,
+.party-media-frame {
+  position: relative;
+  align-self: start;
+  width: 100%;
+  aspect-ratio: var(--party-media-width) / var(--party-media-height);
+  overflow: hidden;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--party-theme-primary, var(--rose-glow)) 20%, transparent);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--party-theme-background, #000) 55%, transparent);
+}
+
+.party-media-frame-standalone {
+  width: min(100%, var(--party-media-width));
+}
+
+.party-detail-media-framed img,
+.party-media-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.party-media-frame-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.party-media-frame-handle {
+  position: absolute;
+  z-index: 2;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: rgba(3, 3, 3, 0.78);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--party-theme-accent, var(--gold)) 75%, transparent);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.party-media-frame-handle::before {
+  content: "";
+  position: absolute;
+  right: 0.32rem;
+  bottom: 0.32rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  border-right: 2px solid var(--party-theme-accent, var(--gold));
+  border-bottom: 2px solid var(--party-theme-accent, var(--gold));
+}
+
+.party-media-frame-hint {
+  margin: 0;
+  color: color-mix(in srgb, var(--party-theme-accent, var(--ink-muted)) 75%, #f4f0fa);
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .party-birthday-section {
@@ -4891,13 +4973,19 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .party-detail-body {
+  .party-detail-body,
+  .party-detail-body-framed {
     grid-template-columns: 1fr;
   }
 
   .party-detail-media img {
     object-position: center;
     max-height: 22rem;
+  }
+
+  .party-detail-media-framed img,
+  .party-media-frame img {
+    max-height: none;
   }
 
   .homepage-rotator,

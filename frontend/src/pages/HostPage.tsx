@@ -3,10 +3,11 @@ import QRCode from "qrcode";
 import { Navigate, useNavigate } from "react-router-dom";
 import { ImageDateSelect } from "../components/BirthdaySelect";
 import PartyBirthdaySection from "../components/PartyBirthdaySection";
+import PartyMediaFrame from "../components/PartyMediaFrame";
 import PartySignupDraftEditor, { type PartySignupDraftItem } from "../components/PartySignupDraftEditor";
 import PartySignupModal from "../components/PartySignupModal";
 import { useAuth } from "../context/AuthContext";
-import { AppUser, BracketParticipant, DEFAULT_PARTY_THEME_ACCENT, DEFAULT_PARTY_THEME_BACKGROUND, DEFAULT_PARTY_THEME_FONT, DEFAULT_PARTY_THEME_PRIMARY, EventDetail, EventRecord, EventTeamRecord, EventType, EventUserRecord, ImageRecord, MediaSearchItem, MediaSearchType, PARTY_THEME_FONTS, PartyAttendeeRecord, PartyRecord, completeEvent, createEvent, createEventContestant, createParty, createPartySignupItem, deleteEvent, deleteEventContestant, deleteImage, deleteParty, deleteUser, eventRouteIdentifier, eventTypeLabels, generateHTMLDraft, getEventDetail, getHomepage, listEvents, listImages, listParties, listPartyAttendees, listUsers, normalizePartyThemeFont, normalizePartyThemeHex, partyThemeFontFamily, partyThemeStyle, removePartyAttendee, revisePartySummary, saveMediaFromURL, uploadPartyMedia, sendHostEmail, sendPartyInvite, sendUserPasswordReset, startBracketEvent, startEvent, suggestPartyTheme, updateEventMetadata, updateHomepage, updateImageEventAssignment, updateImageHomepage, updateImageTags, updateParty, uploadAIImage, uploadImage } from "../lib/api";
+import { AppUser, BracketParticipant, DEFAULT_PARTY_MEDIA_HEIGHT, DEFAULT_PARTY_MEDIA_WIDTH, DEFAULT_PARTY_THEME_ACCENT, DEFAULT_PARTY_THEME_BACKGROUND, DEFAULT_PARTY_THEME_FONT, DEFAULT_PARTY_THEME_PRIMARY, EventDetail, EventRecord, EventTeamRecord, EventType, EventUserRecord, ImageRecord, MediaSearchItem, MediaSearchType, PARTY_THEME_FONTS, PartyAttendeeRecord, PartyRecord, completeEvent, createEvent, createEventContestant, createParty, createPartySignupItem, deleteEvent, deleteEventContestant, deleteImage, deleteParty, deleteUser, eventRouteIdentifier, eventTypeLabels, generateHTMLDraft, getEventDetail, getHomepage, listEvents, listImages, listParties, listPartyAttendees, listUsers, normalizePartyThemeFont, normalizePartyThemeHex, partyMediaFrameSize, partyMediaFrameStyle, partyThemeFontFamily, partyThemeStyle, removePartyAttendee, revisePartySummary, saveMediaFromURL, uploadPartyMedia, sendHostEmail, sendPartyInvite, sendUserPasswordReset, startBracketEvent, startEvent, suggestPartyTheme, updateEventMetadata, updateHomepage, updateImageEventAssignment, updateImageHomepage, updateImageTags, updateParty, uploadAIImage, uploadImage } from "../lib/api";
 import { isGifMediaItem, PARTY_MEDIA_CSE_HOST_ID, resetPartyMediaSearchElement, searchPartyMedia } from "../lib/googleCseSearch";
 import {
   birthdayPeopleForPartyMonth,
@@ -189,6 +190,8 @@ export default function HostPage() {
   const [partySignupModalOpen, setPartySignupModalOpen] = useState(false);
   const [partyThemeModalOpen, setPartyThemeModalOpen] = useState(false);
   const [partyMediaUrl, setPartyMediaUrl] = useState("");
+  const [partyMediaWidth, setPartyMediaWidth] = useState(DEFAULT_PARTY_MEDIA_WIDTH);
+  const [partyMediaHeight, setPartyMediaHeight] = useState(DEFAULT_PARTY_MEDIA_HEIGHT);
   const [partyMediaModalOpen, setPartyMediaModalOpen] = useState(false);
   const [partyMediaType, setPartyMediaType] = useState<MediaSearchType>("image");
   const [partyMediaQuery, setPartyMediaQuery] = useState("");
@@ -590,6 +593,8 @@ export default function HostPage() {
     setPartySignupModalOpen(false);
     setPartyThemeModalOpen(false);
     setPartyMediaUrl("");
+    setPartyMediaWidth(DEFAULT_PARTY_MEDIA_WIDTH);
+    setPartyMediaHeight(DEFAULT_PARTY_MEDIA_HEIGHT);
     setPartyMediaModalOpen(false);
     setPartyMediaType("image");
     setPartyMediaQuery("");
@@ -759,6 +764,9 @@ export default function HostPage() {
     setPartyThemeBackground(party.themeBackground || DEFAULT_PARTY_THEME_BACKGROUND);
     setPartyThemeFont(normalizePartyThemeFont(party.themeFont));
     setPartyMediaUrl(party.mediaUrl || "");
+    const mediaFrame = partyMediaFrameSize(party.mediaWidth, party.mediaHeight);
+    setPartyMediaWidth(mediaFrame.width);
+    setPartyMediaHeight(mediaFrame.height);
     setPartyView("edit");
     setError("");
     setPartySuccess("");
@@ -792,6 +800,8 @@ export default function HostPage() {
         summary: partySummary.trim(),
         partifulUrl: "",
         mediaUrl: partyMediaUrl.trim(),
+        mediaWidth: partyMediaUrl.trim() ? partyMediaWidth : 0,
+        mediaHeight: partyMediaUrl.trim() ? partyMediaHeight : 0,
         themePrimary: normalizePartyThemeHex(partyThemePrimary, DEFAULT_PARTY_THEME_PRIMARY),
         themeAccent: normalizePartyThemeHex(partyThemeAccent, DEFAULT_PARTY_THEME_ACCENT),
         themeBackground: normalizePartyThemeHex(partyThemeBackground, DEFAULT_PARTY_THEME_BACKGROUND),
@@ -1818,6 +1828,8 @@ export default function HostPage() {
         summary: partySummary.trim(),
         partifulUrl: partyView === "edit" && editingParty ? editingParty.partifulUrl || "" : "",
         mediaUrl: partyMediaUrl.trim(),
+        mediaWidth: partyMediaUrl.trim() ? partyMediaWidth : 0,
+        mediaHeight: partyMediaUrl.trim() ? partyMediaHeight : 0,
         themePrimary: normalizePartyThemeHex(partyThemePrimary, DEFAULT_PARTY_THEME_PRIMARY),
         themeAccent: normalizePartyThemeHex(partyThemeAccent, DEFAULT_PARTY_THEME_ACCENT),
         themeBackground: normalizePartyThemeHex(partyThemeBackground, DEFAULT_PARTY_THEME_BACKGROUND),
@@ -2657,7 +2669,10 @@ export default function HostPage() {
                     </section>
                   </header>
 
-                  <div className="party-detail-body">
+                  <div
+                    className={partyMediaUrl ? "party-detail-body party-detail-body-framed" : "party-detail-body"}
+                    style={partyMediaUrl ? partyMediaFrameStyle(partyMediaWidth, partyMediaHeight) : undefined}
+                  >
                     <div className="party-detail-main">
                       <label className="auth-field host-message-field party-form-summary-field">
                         <span>Summary</span>
@@ -2688,14 +2703,21 @@ export default function HostPage() {
                       <div className="auth-field party-media-field">
                         <span>Party media</span>
                         {partyMediaUrl ? (
-                          <button
-                            className="party-media-preview-button party-form-media-button"
-                            type="button"
-                            onClick={openPartyMediaModal}
-                            aria-label="Replace party media"
-                          >
-                            <img src={partyMediaUrl} alt="Selected party media" className="party-media-preview party-form-media-preview" />
-                          </button>
+                          <>
+                            <PartyMediaFrame
+                              src={partyMediaUrl}
+                              width={partyMediaWidth}
+                              height={partyMediaHeight}
+                              onResize={(width, height) => {
+                                setPartyMediaWidth(width);
+                                setPartyMediaHeight(height);
+                              }}
+                              onReplace={openPartyMediaModal}
+                            />
+                            <p className="party-media-frame-hint">
+                              Drag the corner to set how much of the image shows. The column below matches this width.
+                            </p>
+                          </>
                         ) : (
                           <button className="auth-secondary party-form-media-empty" type="button" onClick={openPartyMediaModal}>
                             Search images or GIFs
@@ -3191,7 +3213,19 @@ export default function HostPage() {
                 <div className="party-setup-media">
                   {partyMediaUrl ? (
                     <div className="party-setup-media-selected">
-                      <img src={partyMediaUrl} alt="Selected party media" />
+                      <PartyMediaFrame
+                        src={partyMediaUrl}
+                        width={partyMediaWidth}
+                        height={partyMediaHeight}
+                        standalone
+                        onResize={(width, height) => {
+                          setPartyMediaWidth(width);
+                          setPartyMediaHeight(height);
+                        }}
+                      />
+                      <p className="party-media-frame-hint">
+                        Drag the corner to set how much of the image shows. The party page column below it uses this width.
+                      </p>
                       <button className="auth-secondary" type="button" onClick={() => setPartyMediaUrl("")} disabled={partyMediaSaving}>
                         Remove media
                       </button>

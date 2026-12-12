@@ -593,10 +593,32 @@ func (s *userStore) deleteImage(ctx context.Context, id int64) error {
 	return nil
 }
 
+const partyColumns = `id, label, date, summary, partiful_url, media_url, media_width, media_height, theme_primary, theme_accent, theme_background, theme_font, byom`
+
+func scanParty(scanner interface{ Scan(dest ...any) error }) (Party, error) {
+	var party Party
+	err := scanner.Scan(
+		&party.ID,
+		&party.Label,
+		&party.Date,
+		&party.Summary,
+		&party.PartifulURL,
+		&party.MediaURL,
+		&party.MediaWidth,
+		&party.MediaHeight,
+		&party.ThemePrimary,
+		&party.ThemeAccent,
+		&party.ThemeBackground,
+		&party.ThemeFont,
+		&party.Byom,
+	)
+	return party, err
+}
+
 func (s *userStore) listParties(ctx context.Context) ([]Party, error) {
 	rows, err := s.pool.Query(
 		ctx,
-		`SELECT id, label, date, summary, partiful_url, media_url, theme_primary, theme_accent, theme_background, theme_font, byom
+		`SELECT `+partyColumns+`
 		 FROM parties
 		 ORDER BY date DESC`,
 	)
@@ -607,20 +629,8 @@ func (s *userStore) listParties(ctx context.Context) ([]Party, error) {
 
 	parties := make([]Party, 0)
 	for rows.Next() {
-		var party Party
-		if err := rows.Scan(
-			&party.ID,
-			&party.Label,
-			&party.Date,
-			&party.Summary,
-			&party.PartifulURL,
-			&party.MediaURL,
-			&party.ThemePrimary,
-			&party.ThemeAccent,
-			&party.ThemeBackground,
-			&party.ThemeFont,
-			&party.Byom,
-		); err != nil {
+		party, err := scanParty(rows)
+		if err != nil {
 			return nil, err
 		}
 		parties = append(parties, party)
@@ -633,62 +643,38 @@ func (s *userStore) listParties(ctx context.Context) ([]Party, error) {
 }
 
 func (s *userStore) getPartyByID(ctx context.Context, id int64) (Party, error) {
-	var party Party
-	err := s.pool.QueryRow(
+	party, err := scanParty(s.pool.QueryRow(
 		ctx,
-		`SELECT id, label, date, summary, partiful_url, media_url, theme_primary, theme_accent, theme_background, theme_font, byom
+		`SELECT `+partyColumns+`
 		 FROM parties
 		 WHERE id = $1`,
 		id,
-	).Scan(
-		&party.ID,
-		&party.Label,
-		&party.Date,
-		&party.Summary,
-		&party.PartifulURL,
-		&party.MediaURL,
-		&party.ThemePrimary,
-		&party.ThemeAccent,
-		&party.ThemeBackground,
-		&party.ThemeFont,
-		&party.Byom,
-	)
+	))
 	if err != nil {
 		return Party{}, err
 	}
 	return party, nil
 }
 
-func (s *userStore) createParty(ctx context.Context, label string, date time.Time, summary, partifulURL, mediaURL, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
-	var party Party
-	err := s.pool.QueryRow(
+func (s *userStore) createParty(ctx context.Context, label string, date time.Time, summary, partifulURL, mediaURL string, mediaWidth, mediaHeight int, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
+	party, err := scanParty(s.pool.QueryRow(
 		ctx,
-		`INSERT INTO parties (label, date, summary, partiful_url, media_url, theme_primary, theme_accent, theme_background, theme_font, byom)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		 RETURNING id, label, date, summary, partiful_url, media_url, theme_primary, theme_accent, theme_background, theme_font, byom`,
+		`INSERT INTO parties (label, date, summary, partiful_url, media_url, media_width, media_height, theme_primary, theme_accent, theme_background, theme_font, byom)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		 RETURNING `+partyColumns,
 		label,
 		date,
 		summary,
 		partifulURL,
 		mediaURL,
+		mediaWidth,
+		mediaHeight,
 		themePrimary,
 		themeAccent,
 		themeBackground,
 		themeFont,
 		byom,
-	).Scan(
-		&party.ID,
-		&party.Label,
-		&party.Date,
-		&party.Summary,
-		&party.PartifulURL,
-		&party.MediaURL,
-		&party.ThemePrimary,
-		&party.ThemeAccent,
-		&party.ThemeBackground,
-		&party.ThemeFont,
-		&party.Byom,
-	)
+	))
 	if err != nil {
 		return Party{}, err
 	}
@@ -696,38 +682,27 @@ func (s *userStore) createParty(ctx context.Context, label string, date time.Tim
 	return party, nil
 }
 
-func (s *userStore) updateParty(ctx context.Context, id int64, label string, date time.Time, summary, partifulURL, mediaURL, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
-	var party Party
-	err := s.pool.QueryRow(
+func (s *userStore) updateParty(ctx context.Context, id int64, label string, date time.Time, summary, partifulURL, mediaURL string, mediaWidth, mediaHeight int, themePrimary, themeAccent, themeBackground, themeFont string, byom bool) (Party, error) {
+	party, err := scanParty(s.pool.QueryRow(
 		ctx,
 		`UPDATE parties
-		 SET label = $2, date = $3, summary = $4, partiful_url = $5, media_url = $6, theme_primary = $7, theme_accent = $8, theme_background = $9, theme_font = $10, byom = $11
+		 SET label = $2, date = $3, summary = $4, partiful_url = $5, media_url = $6, media_width = $7, media_height = $8, theme_primary = $9, theme_accent = $10, theme_background = $11, theme_font = $12, byom = $13
 		 WHERE id = $1
-		 RETURNING id, label, date, summary, partiful_url, media_url, theme_primary, theme_accent, theme_background, theme_font, byom`,
+		 RETURNING `+partyColumns,
 		id,
 		label,
 		date,
 		summary,
 		partifulURL,
 		mediaURL,
+		mediaWidth,
+		mediaHeight,
 		themePrimary,
 		themeAccent,
 		themeBackground,
 		themeFont,
 		byom,
-	).Scan(
-		&party.ID,
-		&party.Label,
-		&party.Date,
-		&party.Summary,
-		&party.PartifulURL,
-		&party.MediaURL,
-		&party.ThemePrimary,
-		&party.ThemeAccent,
-		&party.ThemeBackground,
-		&party.ThemeFont,
-		&party.Byom,
-	)
+	))
 	if err != nil {
 		return Party{}, err
 	}

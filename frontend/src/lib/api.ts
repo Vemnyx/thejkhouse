@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export type UserRole = "host" | "guest";
 
 export type AppUser = {
@@ -62,6 +64,8 @@ export type PartyRecord = {
   summary: string;
   partifulUrl: string;
   mediaUrl: string;
+  mediaWidth: number;
+  mediaHeight: number;
   themePrimary: string;
   themeAccent: string;
   themeBackground: string;
@@ -73,6 +77,29 @@ export const DEFAULT_PARTY_THEME_PRIMARY = "#f2b8c4";
 export const DEFAULT_PARTY_THEME_ACCENT = "#b8926a";
 export const DEFAULT_PARTY_THEME_BACKGROUND = "#030303";
 export const DEFAULT_PARTY_THEME_FONT = "cinzel-decorative";
+
+export const DEFAULT_PARTY_MEDIA_WIDTH = 360;
+export const DEFAULT_PARTY_MEDIA_HEIGHT = 440;
+export const MIN_PARTY_MEDIA_WIDTH = 180;
+export const MAX_PARTY_MEDIA_WIDTH = 640;
+export const MIN_PARTY_MEDIA_HEIGHT = 140;
+export const MAX_PARTY_MEDIA_HEIGHT = 760;
+
+export function partyMediaFrameSize(width?: number, height?: number) {
+  const nextWidth = width && width > 0 ? width : DEFAULT_PARTY_MEDIA_WIDTH;
+  const nextHeight = height && height > 0 ? height : DEFAULT_PARTY_MEDIA_HEIGHT;
+  return {
+    width: Math.min(MAX_PARTY_MEDIA_WIDTH, Math.max(MIN_PARTY_MEDIA_WIDTH, nextWidth)),
+    height: Math.min(MAX_PARTY_MEDIA_HEIGHT, Math.max(MIN_PARTY_MEDIA_HEIGHT, nextHeight)),
+  };
+}
+
+export function partyMediaFrameStyle(width: number, height: number): CSSProperties {
+  return {
+    "--party-media-width": `${width}px`,
+    "--party-media-height": `${height}px`,
+  } as CSSProperties;
+}
 
 export type PartyThemeFontOption = {
   id: string;
@@ -285,6 +312,8 @@ export type CreatePartyPayload = {
   summary?: string;
   partifulUrl?: string;
   mediaUrl?: string;
+  mediaWidth?: number;
+  mediaHeight?: number;
   themePrimary?: string;
   themeAccent?: string;
   themeBackground?: string;
