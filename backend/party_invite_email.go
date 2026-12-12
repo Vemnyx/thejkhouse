@@ -1,13 +1,27 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"html"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"io"
+	"math"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
+
+const partyInviteMediaWidth = 568
+
+var partyMediaSizeCache sync.Map
 
 const partyVenueAddress = "1116 Rosepine Dr, Cary, NC 27519"
 const partyInviteTimeLocation = "America/New_York"
@@ -96,41 +110,154 @@ func partyInviteMediaBlock(party Party, borderColor string) string {
 		return ""
 	}
 	escapedURL := html.EscapeString(mediaURL)
+	escapedBorder := html.EscapeString(borderColor)
 	if party.MediaCropWidth <= 0 || party.MediaCropHeight <= 0 {
 		return fmt.Sprintf(`
         <div style="margin:24px 0 0;overflow:hidden;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
           <img src="%s" alt="" width="568" style="display:block;width:100%%;max-height:320px;object-fit:cover;border:0;" />
-        </div>`, html.EscapeString(borderColor), escapedURL)
+        </div>`, escapedBorder, escapedURL)
+	}
+
+	naturalW, naturalH, ok := partyMediaPixelSize(mediaURL)
+	if !ok {
+		return fmt.Sprintf(`
+        <div style="margin:24px 0 0;overflow:hidden;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
+          <img src="%s" alt="" width="568" style="display:block;width:100%%;height:auto;border:0;" />
+        </div>`, escapedBorder, escapedURL)
 	}
 
 	cropW := clampInt(party.MediaCropWidth, 5, 100)
 	cropH := clampInt(party.MediaCropHeight, 5, 100)
 	cropX := clampInt(party.MediaPosX, 0, 100-cropW)
 	cropY := clampInt(party.MediaPosY, 0, 100-cropH)
-	frameW := party.MediaWidth
-	frameH := party.MediaHeight
-	if frameW <= 0 || frameH <= 0 {
-		frameW = 360
-		frameH = 440
-	}
-	scaleX := 100.0 / float64(cropW)
-	scaleY := 100.0 / float64(cropH)
-	aspectPadding := float64(frameH) / float64(frameW) * 100
+	imgW, imgH, marginLeft, marginTop, windowH := partyInviteCropPixels(naturalW, naturalH, cropX, cropY, cropW, cropH, partyInviteMediaWidth)
 
 	return fmt.Sprintf(`
-        <div style="margin:24px 0 0;overflow:hidden;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
-          <div style="position:relative;width:100%%;height:0;padding-bottom:%.2f%%;overflow:hidden;">
-            <img src="%s" alt="" width="568" style="position:absolute;display:block;border:0;width:%.2f%%;height:%.2f%%;left:%.2f%%;top:%.2f%%;" />
-          </div>
-        </div>`,
-		html.EscapeString(borderColor),
-		aspectPadding,
+        <table role="presentation" width="%d" cellpadding="0" cellspacing="0" style="margin:24px 0 0;border-collapse:collapse;width:%dpx;max-width:100%%;">
+          <tr>
+            <td height="%d" valign="top" style="height:%dpx;max-height:%dpx;overflow:hidden;line-height:0;font-size:0;padding:0;border:1px solid %s;border-radius:16px;background:rgba(3,3,3,.35);">
+              <img src="%s" alt="" width="%d" height="%d" style="display:block;border:0;width:%dpx;height:%dpx;max-width:none;margin:%dpx 0 0 %dpx;" />
+            </td>
+          </tr>
+        </table>`,
+		partyInviteMediaWidth,
+		partyInviteMediaWidth,
+		windowH,
+		windowH,
+		windowH,
+		escapedBorder,
 		escapedURL,
-		scaleX*100,
-		scaleY*100,
-		-float64(cropX)*scaleX,
-		-float64(cropY)*scaleY,
+		imgW,
+		imgH,
+		imgW,
+		imgH,
+		marginTop,
+		marginLeft,
 	)
+}
+
+func partyInviteCropPixels(naturalW, naturalH, cropX, cropY, cropW, cropH, displayW int) (imgW, imgH, marginLeft, marginTop, windowH int) {
+	cropPxW := float64(naturalW) * float64(cropW) / 100
+	cropPxH := float64(naturalH) * float64(cropH) / 100
+	if cropPxW < 1 {
+		cropPxW = 1
+	}
+	scale := float64(displayW) / cropPxW
+	imgW = int(math.Round(float64(naturalW) * scale))
+	imgH = int(math.Round(float64(naturalH) * scale))
+	marginLeft = -int(math.Round(float64(naturalW) * float64(cropX) / 100 * scale))
+	marginTop = -int(math.Round(float64(naturalH) * float64(cropY) / 100 * scale))
+	windowH = int(math.Round(cropPxH * scale))
+	if imgW < 1 {
+		imgW = 1
+	}
+	if imgH < 1 {
+		imgH = 1
+	}
+	if windowH < 1 {
+		windowH = 1
+	}
+	return imgW, imgH, marginLeft, marginTop, windowH
+}
+
+func partyMediaPixelSize(mediaURL string) (int, int, bool) {
+	if cached, ok := partyMediaSizeCache.Load(mediaURL); ok {
+		size := cached.([2]int)
+		return size[0], size[1], size[0] > 0 && size[1] > 0
+	}
+
+	absoluteURL := mediaURL
+	if strings.HasPrefix(mediaURL, "/") {
+		absoluteURL = appBaseURL() + mediaURL
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, absoluteURL, nil)
+	if err != nil {
+		return 0, 0, false
+	}
+	req.Header.Set("Accept", "image/*,*/*")
+	client := &http.Client{Timeout: 8 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, 0, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, 0, false
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return 0, 0, false
+	}
+	if width, height, ok := webpPixelSize(data); ok {
+		partyMediaSizeCache.Store(mediaURL, [2]int{width, height})
+		return width, height, true
+	}
+	config, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || config.Width < 1 || config.Height < 1 {
+		return 0, 0, false
+	}
+	partyMediaSizeCache.Store(mediaURL, [2]int{config.Width, config.Height})
+	return config.Width, config.Height, true
+}
+
+func webpPixelSize(data []byte) (int, int, bool) {
+	if len(data) < 30 || string(data[0:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
+		return 0, 0, false
+	}
+	switch string(data[12:16]) {
+	case "VP8 ":
+		if len(data) < 30 || data[23] != 0x9d || data[24] != 0x01 || data[25] != 0x2a {
+			return 0, 0, false
+		}
+		width := int(data[26]) | int(data[27]&0x3f)<<8
+		height := int(data[28]) | int(data[29]&0x3f)<<8
+		if width < 1 || height < 1 {
+			return 0, 0, false
+		}
+		return width, height, true
+	case "VP8L":
+		if data[20] != 0x2f {
+			return 0, 0, false
+		}
+		bits := uint32(data[21]) | uint32(data[22])<<8 | uint32(data[23])<<16 | uint32(data[24])<<24
+		width := int(bits&0x3fff) + 1
+		height := int((bits>>14)&0x3fff) + 1
+		return width, height, true
+	case "VP8X":
+		if len(data) < 30 {
+			return 0, 0, false
+		}
+		width := 1 + (int(data[24]) | int(data[25])<<8 | int(data[26])<<16)
+		height := 1 + (int(data[27]) | int(data[28])<<8 | int(data[29])<<16)
+		if width < 1 || height < 1 {
+			return 0, 0, false
+		}
+		return width, height, true
+	default:
+		return 0, 0, false
+	}
 }
 
 func partyInviteEmail(party Party, greetingName string, cta partyInviteCTA, birthdayPeople []partyBirthdayPerson) (string, string) {
